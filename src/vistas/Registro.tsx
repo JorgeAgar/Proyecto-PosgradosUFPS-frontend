@@ -32,6 +32,9 @@ type MunicipioScope = "nacimiento" | "expedicion" | "residencia" | "trabajo";
 
 type SelectCatalogKey = "documento" | "estadoCivil" | "sexoBiologico" | "paises" | "departamentosNacimiento" | "departamentos" | "departamentosResidencia" | "departamentosTrabajo" | "zonaResidencia" | "grupoEtnico" | "puebloIndigena" | "capacidadExcepcional" | "discapacidades" | "siNo" | "programaInscripcion" | "vinculacionPrograma";
 
+const PROMEDIO_PREGRADO_MIN = 0;
+const PROMEDIO_PREGRADO_MAX = 5;
+
 async function runWithConcurrencyLimit(tasks: Array<() => Promise<void>>, limit: number) {
 	const concurrency = Math.max(1, Math.min(limit, tasks.length));
 	let nextIndex = 0;
@@ -243,6 +246,9 @@ function Input({
 	type = "text",
 	autoComplete,
 	maxLength,
+	min,
+	max,
+	step,
 }: {
 	id: keyof FormState;
 	label: string;
@@ -253,6 +259,9 @@ function Input({
 	type?: string;
 	autoComplete?: string;
 	maxLength?: number;
+	min?: number;
+	max?: number;
+	step?: number | "any";
 }) {
 	return (
 		<div>
@@ -262,6 +271,9 @@ function Input({
 				type={type}
 				value={value}
 				maxLength={maxLength}
+				min={min}
+				max={max}
+				step={step}
 				onChange={(e) => onChange(e.target.value)}
 				placeholder={placeholder}
 				autoComplete={autoComplete}
@@ -791,7 +803,16 @@ export default function Registro() {
 				case "cohorteInscripcion": requireText(field, "Selecciona la cohorte."); break;
 				case "vinculacionPrograma": requireText(field, "Selecciona el tipo de vinculación."); break;
 				case "tituloPregrado": requireText(field, "Especifica el título de pregrado."); break;
-				case "promedioPregrado": requireText(field, "Ingresa el promedio ponderado acumulado."); break;
+				case "promedioPregrado": {
+					const value = form.promedioPregrado.trim();
+					const promedio = Number(value);
+					if (!value) {
+						nextErrors[field] = "Ingresa el promedio ponderado acumulado.";
+					} else if (!Number.isFinite(promedio) || promedio < PROMEDIO_PREGRADO_MIN || promedio > PROMEDIO_PREGRADO_MAX) {
+						nextErrors[field] = "El promedio debe estar entre 0.0 y 5.0.";
+					}
+					break;
+				}
 				case "titulosPostgrado": requireText(field, "Indica los títulos de posgrado o Ninguno."); break;
 				case "egresadoUFPS": requireText(field, "Indica si eres egresado de la UFPS."); break;
 				case "usuarioRegistro": requireText(field, "Crea un usuario para el registro."); break;
@@ -1064,7 +1085,18 @@ export default function Registro() {
 									<div className="grid gap-4 md:grid-cols-2">
 										<Select id="vinculacionPrograma" label="Tipo de vinculación al programa" value={form.vinculacionPrograma} onChange={(value) => updateField("vinculacionPrograma", value)} error={errors.vinculacionPrograma} options={selectOptions.vinculacionPrograma} loading={selectCatalogLoading.vinculacionPrograma} />
 										<Input id="tituloPregrado" label="Título obtenido en pregrado" value={form.tituloPregrado} onChange={(value) => updateField("tituloPregrado", value)} error={errors.tituloPregrado} placeholder="Programa académico de pregrado" />
-										<Input id="promedioPregrado" type="number" label="Promedio ponderado acumulado de pregrado" value={form.promedioPregrado} onChange={(value) => updateField("promedioPregrado", value)} error={errors.promedioPregrado} placeholder="Ej: 4.2" />
+										<Input
+											id="promedioPregrado"
+											type="number"
+											min={PROMEDIO_PREGRADO_MIN}
+											max={PROMEDIO_PREGRADO_MAX}
+											step="any"
+											label="Promedio ponderado acumulado de pregrado"
+											value={form.promedioPregrado}
+											onChange={(value) => updateField("promedioPregrado", value)}
+											error={errors.promedioPregrado}
+											placeholder="Ej: 4.2"
+										/>
 										<Input id="titulosPostgrado" label="Títulos obtenidos en posgrado" value={form.titulosPostgrado} onChange={(value) => updateField("titulosPostgrado", value)} error={errors.titulosPostgrado} placeholder="Si no tiene estudios de posgrado, escribe Ninguno" />
 										<Select id="egresadoUFPS" label="¿Egresado de la UFPS Sede Central - Cúcuta?" value={form.egresadoUFPS} onChange={(value) => updateField("egresadoUFPS", value)} error={errors.egresadoUFPS} options={selectOptions.siNo} loading={selectCatalogLoading.siNo} />
 										<Select id="programaInscripcion" label="Programa al que se está inscribiendo" value={form.programaInscripcion} onChange={(value) => updateField("programaInscripcion", value)} error={errors.programaInscripcion} options={selectOptions.programaInscripcion} loading={selectCatalogLoading.programaInscripcion} />
